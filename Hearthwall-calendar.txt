@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HearthWall">
+  <title>HearthWall — Family Calendar Dashboard</title>
+  <style>
+    /* =========================================================================
+       Legacy WebKit / Older iPad Safari Compatible Stylesheet
+       - Avoids CSS Grid gaps where older Safari struggled (uses margins/padding)
+       - Avoids :has(), container queries, backdrop-filter dependencies
+       - Uses -webkit- prefixes for flex, transforms, and tap highlights
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #eef2f6;
+      color: #16202a;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Theme Color Tokens (Family Members) */
+    .color-family { background-color: #2563eb; color: #ffffff; }
+    .color-alex   { background-color: #0d9488; color: #ffffff; }
+    .color-sam    { background-color: #d97706; color: #ffffff; }
+    .color-maya   { background-color: #db2777; color: #ffffff; }
+
+    .border-family { border-left: 5px solid #2563eb; }
+    .border-alex   { border-left: 5px solid #0d9488; }
+    .border-sam    { border-left: 5px solid #d97706; }
+    .border-maya   { border-left: 5px solid #db2777; }
+
+    .badge-family { background-color: #dbeafe; color: #1e40af; }
+    .badge-alex   { background-color: #ccfbf1; color: #115e59; }
+    .badge-sam    { background-color: #fef3c7; color: #92400e; }
+    .badge-maya   { background-color: #fce7f3; color: #9d174d; }
+
+    /* App Shell */
+    .app-shell {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Header Bar */
+    .top-header {
+      background-color: #ffffff;
+      border-bottom: 2px solid #cbd5e1;
+      padding: 10px 18px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .clock-block {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: baseline;
+      -webkit-align-items: baseline;
+      align-items: baseline;
+      min-width: 220px;
+    }
+
+    .clock-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #0f172a;
+      margin-right: 12px;
+    }
+
+    .clock-date {
+      font-size: 16px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .weather-pill {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 6px 14px;
+      cursor: pointer;
+      margin: 0 10px;
+      min-height: 48px;
+    }
+
+    .weather-icon {
+      font-size: 24px;
+      margin-right: 8px;
+    }
+
+    .weather-temp {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-right: 6px;
+    }
+
+    .weather-desc {
+      font-size: 13px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-left: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 48px;
+    }
+
+    .nav-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* Filter & Action Sub-bar */
+    .sub-bar {
+      background-color: #f8fafc;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 8px 18px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .filter-group {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .filter-pill {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 7px 16px;
+      margin-right: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 42px;
+      opacity: 0.55;
+    }
+
+    .filter-pill.active {
+      opacity: 1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      border-color: #0f172a;
+    }
+
+    .action-group {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .action-btn {
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-left: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 42px;
+    }
+
+    .action-btn.primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    /* Main Content Area */
+    .main-area {
+      -webkit-box-flex: 1;
+      -webkit-flex: 1;
+      flex: 1;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view-container {
+      -webkit-box-flex: 1;
+      -webkit-flex: 1;
+      flex: 1;
+      padding: 14px 18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Side Drawer / Quick Notes & Shopping Panel */
+    .side-panel {
+      width: 300px;
+      background-color: #ffffff;
+      border-left: 2px solid #cbd5e1;
+      padding: 14px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .side-panel.collapsed {
+      display: none;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 10px 0;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .note-item {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      min-height: 46px;
+    }
+
+    .note-item.done .note-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .note-text {
+      font-size: 15px;
+      font-weight: 600;
+      -webkit-box-flex: 1;
+      -webkit-flex: 1;
+      flex: 1;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    .mini-del {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    /* Week View Grid (Table-based layout for rock-solid legacy WebKit rendering) */
+    .week-toolbar {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .week-label {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .week-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 8px 0;
+    }
+
+    .day-col {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      vertical-align: top;
+      padding: 10px;
+      min-height: 440px;
+    }
+
+    .day-col.today {
+      border: 2.5px solid #2563eb;
+      background-color: #f8fbff;
+    }
+
+    .day-header {
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .day-name {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .day-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .day-col.today .day-num {
+      color: #2563eb;
+    }
+
+    .event-card {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .event-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .event-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .event-member {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-top: 5px;
+    }
+
+    /* Month View Grid */
+    .month-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 6px;
+    }
+
+    .month-th {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      padding: 6px;
+    }
+
+    .month-cell {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      vertical-align: top;
+      height: 110px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .month-cell.other-month {
+      background-color: #f1f5f9;
+      opacity: 0.65;
+    }
+
+    .month-cell.today {
+      border: 2.5px solid #2563eb;
+    }
+
+    .month-day-num {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .month-mini-event {
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Chores View */
+    .chores-grid {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin: -6px;
+    }
+
+    .chore-col {
+      width: 50%;
+      padding: 6px;
+    }
+
+    .chore-card {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .chore-row {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      padding: 12px;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      min-height: 58px;
+    }
+
+    .chore-check {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 2.5px solid #334155;
+      background-color: #ffffff;
+      margin-right: 12px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .chore-row.done .chore-check {
+      background-color: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+
+    .chore-row.done .chore-title {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .chore-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .chore-pts {
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-right: 8px;
+    }
+
+    /* Meals View */
+    .meal-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 10px;
+    }
+
+    .meal-row {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+    }
+
+    .meal-row td {
+      padding: 14px 16px;
+      border-top: 1.5px solid #cbd5e1;
+      border-bottom: 1.5px solid #cbd5e1;
+      vertical-align: middle;
+    }
+
+    .meal-row td:first-child {
+      border-left: 1.5px solid #cbd5e1;
+      border-top-left-radius: 12px;
+      border-bottom-left-radius: 12px;
+      font-weight: 800;
+      width: 140px;
+    }
+
+    .meal-row td:last-child {
+      border-right: 1.5px solid #cbd5e1;
+      border-top-right-radius: 12px;
+      border-bottom-right-radius: 12px;
+      width: 110px;
+      text-align: right;
+    }
+
+    /* Photo Screensaver View */
+    .screensaver-box {
+      background-color: #0b1120;
+      color: #f8fafc;
+      border-radius: 18px;
+      padding: 32px;
+      min-height: 460px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .slide-card {
+      width: 100%;
+      max-width: 680px;
+      border-radius: 16px;
+      padding: 42px 32px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .slide-quote {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 14px;
+    }
+
+    .slide-caption {
+      font-size: 18px;
+      opacity: 0.9;
+    }
+
+    /* Fullscreen Dimmed Night Mode Overlay */
+    .night-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #020617;
+      color: #94a3b8;
+      z-index: 9999;
+      -webkit-box-orient: vertical;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .night-overlay.active {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+    }
+
+    .night-clock {
+      font-size: 96px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: -2px;
+    }
+
+    .night-date {
+      font-size: 26px;
+      color: #475569;
+      margin-top: 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(15, 23, 42, 0.65);
+      z-index: 5000;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90%;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 16px;
+      color: #0f172a;
+      background-color: #ffffff;
+      font-family: inherit;
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      -webkit-transform: translateX(-50%);
+      transform: translateX(-50%);
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 8000;
+      display: none;
+    }
+
+    .status-toast.show {
+      display: block;
+    }
+
+    /* Portrait / Smaller Tablet Adaptation */
+    @media (max-width: 900px) {
+      .top-header {
+        -webkit-flex-wrap: wrap;
+        flex-wrap: wrap;
+      }
+      .nav-tabs {
+        margin-top: 8px;
+        width: 100%;
+        overflow-x: auto;
+      }
+      .side-panel {
+        width: 240px;
+      }
+      .chore-col {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="clock-block">
+        <div id="liveClock" class="clock-time">7:42 AM</div>
+        <div id="liveDate" class="clock-date">Sun, Dec 20</div>
+      </div>
+
+      <div id="weatherWidget" class="weather-pill" title="Tap to edit weather">
+        <span id="weatherIcon" class="weather-icon">☀️</span>
+        <span id="weatherTemp" class="weather-temp">22°C</span>
+        <span id="weatherDesc" class="weather-desc">Sunny</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Views">
+        <button class="nav-btn active" data-view="week">Week</button>
+        <button class="nav-btn" data-view="month">Month</button>
+        <button class="nav-btn" data-view="chores">Chores</button>
+        <button class="nav-btn" data-view="meals">Meals</button>
+        <button class="nav-btn" data-view="screensaver">Photos</button>
+      </nav>
+    </header>
+
+    <!-- Family Filter Pills & Actions -->
+    <div class="sub-bar">
+      <div class="filter-group" id="filterPills">
+        <button class="filter-pill color-family active" data-member="all">All</button>
+        <button class="filter-pill color-family active" data-member="Family">Family</button>
+        <button class="filter-pill color-alex active" data-member="Alex">Alex</button>
+        <button class="filter-pill color-sam active" data-member="Sam">Sam</button>
+        <button class="filter-pill color-maya active" data-member="Maya">Maya</button>
+      </div>
+
+      <div class="action-group">
+        <button class="action-btn primary" id="btnAddEvent">+ Event</button>
+        <button class="action-btn" id="btnToggleNotes">Notes</button>
+        <button class="action-btn" id="btnNightMode">Night Dim</button>
+        <button class="action-btn" id="btnDataModal">Sync / ICS</button>
+        <button class="action-btn" id="btnKioskModal">Kiosk Tips</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace + Side Panel -->
+    <div class="main-area">
+      <main id="viewContainer" class="view-container"></main>
+
+      <aside id="sidePanel" class="side-panel">
+        <div class="panel-title">
+          <span>Shopping &amp; Notes</span>
+          <button class="mini-del" id="btnClearDoneNotes" title="Clear checked">✓</button>
+        </div>
+        <div class="form-group" style="display:-webkit-box;display:-webkit-flex;display:flex;">
+          <input id="newNoteInput" class="form-input" type="text" placeholder="Add item or note..." style="margin-right:6px;padding:8px 10px;">
+          <button class="action-btn primary" id="btnAddNote" style="margin-left:0;min-width:46px;">+</button>
+        </div>
+        <div id="notesList"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Dimmed Night Mode Overlay -->
+  <div id="nightOverlay" class="night-overlay">
+    <div id="nightClock" class="night-clock">7:42</div>
+    <div id="nightDate" class="night-date">Sunday, December 20</div>
+    <p style="margin-top:24px;font-size:16px;">Tap anywhere to wake HearthWall</p>
+  </div>
+
+  <!-- Event Add/Edit Modal -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 id="eventModalTitle" style="margin-top:0;">Add Event</h2>
+      <form id="eventForm">
+        <input type="hidden" id="eventId">
+        <div class="form-group">
+          <label class="form-label" for="eventTitle">Title</label>
+          <input id="eventTitle" class="form-input" type="text" required placeholder="e.g., Soccer Practice">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="eventDate">Date</label>
+          <input id="eventDate" class="form-input" type="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="eventTime">Time</label>
+          <input id="eventTime" class="form-input" type="text" placeholder="e.g., 4:30 PM or All Day">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="eventMember">Family Member</label>
+          <select id="eventMember" class="form-select">
+            <option value="Family">Family</option>
+            <option value="Alex">Alex</option>
+            <option value="Sam">Sam</option>
+            <option value="Maya">Maya</option>
+          </select>
+        </div>
+        <div style="display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;margin-top:18px;">
+          <button type="button" class="mini-del" id="btnDeleteEvent" style="padding:10px 16px;display:none;">Delete</button>
+          <div style="margin-left:auto;">
+            <button type="button" class="action-btn" id="btnCancelEvent">Cancel</button>
+            <button type="submit" class="action-btn primary">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weather Edit Modal -->
+  <div id="weatherModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 style="margin-top:0;">Weather Widget Settings</h2>
+      <div class="form-group">
+        <label class="form-label" for="weatherIconInput">Icon (Emoji)</label>
+        <input id="weatherIconInput" class="form-input" type="text" maxlength="4">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="weatherTempInput">Temperature</label>
+        <input id="weatherTempInput" class="form-input" type="text">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="weatherDescInput">Condition</label>
+        <input id="weatherDescInput" class="form-input" type="text">
+      </div>
+      <div style="text-align:right;">
+        <button type="button" class="action-btn" id="btnCloseWeather">Cancel</button>
+        <button type="button" class="action-btn primary" id="btnSaveWeather">Save Weather</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data / JSON / ICS Import-Export Modal -->
+  <div id="dataModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 style="margin-top:0;">Backup, Restore &amp; .ICS Import</h2>
+      <p style="color:#475569;font-size:14px;">
+        Import <strong>.ics</strong> files exported from Google Calendar, Apple Calendar, or Outlook, or export a full JSON backup.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="icsFileInput">Import Calendar (.ics)</label>
+        <input id="icsFileInput" class="form-input" type="file" accept=".ics,text/calendar">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="jsonFileInput">Import JSON Backup</label>
+        <input id="jsonFileInput" class="form-input" type="file" accept=".json,application/json">
+      </div>
+      <div class="form-group">
+        <button type="button" class="action-btn primary" id="btnExportJson">Download JSON Backup</button>
+        <button type="button" class="mini-del" id="btnResetDemo" style="padding:10px 14px;margin-left:8px;">Reset Demo Data</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="jsonTextarea">JSON Snapshot (Copy / Paste fallback)</label>
+        <textarea id="jsonTextarea" class="form-textarea" rows="5"></textarea>
+      </div>
+      <div style="text-align:right;">
+        <button type="button" class="action-btn" id="btnApplyJsonText">Load Text</button>
+        <button type="button" class="action-btn" id="btnCloseData">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kiosk / Guided Access Tips Modal -->
+  <div id="kioskModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 style="margin-top:0;">iPad Kiosk &amp; Guided Access Tips</h2>
+      <ul style="padding-left:20px;color:#334155;line-height:1.6;">
+        <li><strong>Add to Home Screen:</strong> In Safari, tap Share → <em>Add to Home Screen</em> for a full-screen app icon without address bars.</li>
+        <li><strong>Prevent Auto-Lock:</strong> Go to iPad Settings → <em>Display &amp; Brightness</em> → <em>Auto-Lock</em> → <em>Never</em> (keep plugged into wall power).</li>
+        <li><strong>Guided Access:</strong> Settings → <em>Accessibility</em> → <em>Guided Access</em> → Enable. Triple-click Home to lock the iPad onto HearthWall.</li>
+        <li><strong>Night Dimming:</strong> Use the <em>Night Dim</em> button in the toolbar (or Accessibility zoom/low-light filter) for bedrooms/hallways.</li>
+      </ul>
+      <div style="text-align:right;margin-top:16px;">
+        <button type="button" class="action-btn primary" id="btnCloseKiosk">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="status-toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "hearthwall_dashboard_v1";
+      var MEMBERS = ["Family", "Alex", "Sam", "Maya"];
+
+      function toISODate(dateObj) {
+        var y = dateObj.getFullYear();
+        var m = String(dateObj.getMonth() + 1).padStart ? String(dateObj.getMonth() + 1) : (dateObj.getMonth() + 1);
+        var d = String(dateObj.getDate());
+        if (String(m).length < 2) m = "0" + m;
+        if (d.length < 2) d = "0" + d;
+        return y + "-" + m + "-" + d;
+      }
+
+      function addDays(dateObj, days) {
+        var copy = new Date(dateObj.getTime());
+        copy.setDate(copy.getDate() + days);
+        return copy;
+      }
+
+      function createDefaultState() {
+        var today = new Date();
+        var t0 = toISODate(today);
+        var t1 = toISODate(addDays(today, 1));
+        var t2 = toISODate(addDays(today, 2));
+        var t3 = toISODate(addDays(today, 3));
+
+        return {
+          view: "week",
+          weekOffset: 0,
+          monthOffset: 0,
+          activeMembers: { Family: true, Alex: true, Sam: true, Maya: true },
+          weather: { icon: "☀️", temp: "22°C", desc: "Sunny" },
+          events: [
+            { id: "e1", title: "Pancake Breakfast", date: t0, time: "9:00 AM", member: "Family" },
+            { id: "e2", title: "Soccer Practice", date: t1, time: "4:30 PM", member: "Alex" },
+            { id: "e3", title: "Piano Lesson", date: t1, time: "5:15 PM", member: "Maya" },
+            { id: "e4", title: "Dentist Checkup", date: t2, time: "10:00 AM", member: "Sam" },
+            { id: "e5", title: "Library Return", date: t3, time: "3:30 PM", member: "Maya" }
+          ],
+          chores: [
+            { id: "c1", title: "Unload Dishwasher", member: "Alex", points: 15, done: false },
+            { id: "c2", title: "Feed Dog & Refill Water", member: "Sam", points: 10, done: true },
+            { id: "c3", title: "Tidy Bookshelf", member: "Maya", points: 15, done: false },
+            { id: "c4", title: "Wipe Kitchen Counters", member: "Family", points: 20, done: false }
+          ],
+          meals: [
+            { day: "Monday", meal: "Sheet-Pan Chicken & Veggies", notes: "Prep rice" },
+            { day: "Tuesday", meal: "Taco Night", notes: "Avocados & salsa" },
+            { day: "Wednesday", meal: "Creamy Pasta & Salad", notes: "Garlic bread" },
+            { day: "Thursday", meal: "Homemade Pizza", notes: "Dough in fridge" },
+            { day: "Friday", meal: "Oven Fish & Chips", notes: "Lemon wedges" }
+          ],
+          notes: [
+            { id: "n1", text: "Milk (2L)", done: false },
+            { id: "n2", text: "Bananas", done: false },
+            { id: "n3", text: "AA Batteries", done: true }
+          ],
+          slides: [
+            { bg: "#1d4ed8", quote: "“Home is where our story begins.”", caption: "Family Album • Summer Roadtrip" },
+            { bg: "#0f766e", quote: "“Small acts of kindness every day.”", caption: "HearthWall Daily Quote" },
+            { bg: "#b45309", quote: "“Sunday mornings are for slow coffee.”", caption: "Family Album • Backyard" }
+          ],
+          slideIndex: 0
+        };
+      }
+
+      var state = loadState();
+      var toastTimer = null;
+      var slideTimer = null;
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          var parsed = JSON.parse(raw);
+          var def = createDefaultState();
+          for (var key in def) {
+            if (typeof parsed[key] === "undefined") parsed[key] = def[key];
+          }
+          return parsed;
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast("Storage full or blocked");
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.className = "status-toast show";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.className = "status-toast";
+        }, 2400);
+      }
+
+      function memberColorClass(member, prefix) {
+        var map = { Family: "family", Alex: "alex", Sam: "sam", Maya: "maya" };
+        var k = map[member] || "family";
+        return (prefix || "color-") + k;
+      }
+
+      function isMemberVisible(member) {
+        return state.activeMembers[member] !== false;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* Clock & Date */
+      function updateClock() {
+        var now = new Date();
+        var hours = now.getHours();
+        var mins = now.getMinutes();
+        var ampm = hours >= 12 ? "PM" : "AM";
+        var h12 = hours % 12;
+        if (h12 === 0) h12 = 12;
+        var minStr = mins < 10 ? "0" + mins : String(mins);
+
+        var daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var daysLong = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        var monthsLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+        var timeText = h12 + ":" + minStr + " " + ampm;
+        var dateText = daysShort[now.getDay()] + ", " + months[now.getMonth()] + " " + now.getDate();
+
+        document.getElementById("liveClock").textContent = timeText;
+        document.getElementById("liveDate").textContent = dateText;
+        document.getElementById("nightClock").textContent = h12 + ":" + minStr;
+        document.getElementById("nightDate").textContent = daysLong[now.getDay()] + ", " + monthsLong[now.getMonth()] + " " + now.getDate();
+      }
+
+      function renderWeather() {
+        document.getElementById("weatherIcon").textContent = state.weather.icon;
+        document.getElementById("weatherTemp").textContent = state.weather.temp;
+        document.getElementById("weatherDesc").textContent = state.weather.desc;
+      }
+
+      function renderFilterPills() {
+        var pills = document.querySelectorAll("#filterPills .filter-pill");
+        var allActive = true;
+        for (var i = 0; i < pills.length; i++) {
+          var m = pills[i].getAttribute("data-member");
+          if (m === "all") continue;
+          var active = isMemberVisible(m);
+          if (!active) allActive = false;
+          pills[i].className = "filter-pill " + memberColorClass(m, "color-") + (active ? " active" : "");
+        }
+        var allBtn = document.querySelector('#filterPills .filter-pill[data-member="all"]');
+        if (allBtn) {
+          allBtn.className = "filter-pill color-family" + (allActive ? " active" : "");
+        }
+      }
+
+      function renderNavTabs() {
+        var btns = document.querySelectorAll(".nav-tabs .nav-btn");
+        for (var i = 0; i < btns.length; i++) {
+          var v = btns[i].getAttribute("data-view");
+          btns[i].className = "nav-btn" + (v === state.view ? " active" : "");
+        }
+      }
+
+      function renderNotes() {
+        var list = document.getElementById("notesList");
+        if (!state.notes.length) {
+          list.innerHTML = '<div style="color:#64748b;font-size:14px;">No notes yet.</div>';
+          return;
+        }
+        var html = "";
+        for (var i = 0; i < state.notes.length; i++) {
+          var n = state.notes[i];
+          html += '<div class="note-item' + (n.done ? " done" : "") + '" data-note-id="' + n.id + '">';
+          html += '<span class="note-text">' + escapeHtml(n.text) + "</span>";
+          html += '<button class="mini-del" data-del-note="' + n.id + '">×</button>';
+          html += "</div>";
+        }
+        list.innerHTML = html;
+      }
+
+      function renderView() {
+        renderNavTabs();
+        renderFilterPills();
+        renderWeather();
+        renderNotes();
+
+        var container = document.getElementById("viewContainer");
+        if (state.view === "week") {
+          renderWeekView(container);
+        } else if (state.view === "month") {
+          renderMonthView(container);
+        } else if (state.view === "chores") {
+          renderChoresView(container);
+        } else if (state.view === "meals") {
+          renderMealsView(container);
+        } else if (state.view === "screensaver") {
+          renderScreensaverView(container);
+        }
+      }
+
+      function renderWeekView(container) {
+        var now = new Date();
+        var dayOfWeek = now.getDay(); // 0=Sun
+        var startOfWeek = addDays(now, -dayOfWeek + state.weekOffset * 7);
+        var todayISO = toISODate(now);
+        var dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        var html = '<div class="week-toolbar">';
+        html += '<div><button class="action-btn" id="btnPrevWeek">← Prev</button>';
+        html += '<button class="action-btn" id="btnTodayWeek">Today</button>';
+        html += '<button class="action-btn" id="btnNextWeek">Next →</button></div>';
+        html += '<div class="week-label">Week of ' + startOfWeek.toDateString().slice(4, 10) + "</div>";
+        html += "</div>";
+
+        html += '<table class="week-table"><tr>';
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(startOfWeek, i);
+          var iso = toISODate(d);
+          var isToday = iso === todayISO;
+          html += '<td class="day-col' + (isToday ? " today" : "") + '" data-date="' + iso + '">';
+          html += '<div class="day-header"><div class="day-name">' + dayNames[i] + '</div><div class="day-num">' + d.getDate() + "</div></div>";
+
+          for (var e = 0; e < state.events.length; e++) {
+            var ev = state.events[e];
+            if (ev.date === iso && isMemberVisible(ev.member)) {
+              html += '<div class="event-card ' + memberColorClass(ev.member, "border-") + '" data-event-id="' + ev.id + '">';
+              html += '<div class="event-time">' + escapeHtml(ev.time || "All Day") + "</div>";
+              html += '<div class="event-title">' + escapeHtml(ev.title) + "</div>";
+              html += '<span class="event-member ' + memberColorClass(ev.member, "badge-") + '">' + escapeHtml(ev.member) + "</span>";
+              html += "</div>";
+            }
+          }
+          html += "</td>";
+        }
+        html += "</tr></table>";
+        container.innerHTML = html;
+      }
+
+      function renderMonthView(container) {
+        var now = new Date();
+        var ref = new Date(now.getFullYear(), now.getMonth() + state.monthOffset, 1);
+        var year = ref.getFullYear();
+        var month = ref.getMonth();
+        var firstDay = new Date(year, month, 1).getDay();
+        var startDate = new Date(year, month, 1 - firstDay);
+        var todayISO = toISODate(now);
+        var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        var dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        var html = '<div class="week-toolbar">';
+        html += '<div><button class="action-btn" id="btnPrevMonth">← Prev</button>';
+        html += '<button class="action-btn" id="btnTodayMonth">This Month</button>';
+        html += '<button class="action-btn" id="btnNextMonth">Next →</button></div>';
+        html += '<div class="week-label">' + monthNames[month] + " " + year + "</div>";
+        html += "</div>";
+
+        html += '<table class="month-table"><thead><tr>';
+        for (var h = 0; h < 7; h++) html += '<th class="month-th">' + dayNames[h] + "</th>";
+        html += "</tr></thead><tbody>";
+
+        for (var r = 0; r < 6; r++) {
+          html += "<tr>";
+          for (var c = 0; c < 7; c++) {
+            var d = addDays(startDate, r * 7 + c);
+            var iso = toISODate(d);
+            var isOther = d.getMonth() !== month;
+            var isToday = iso === todayISO;
+            html += '<td class="month-cell' + (isOther ? " other-month" : "") + (isToday ? " today" : "") + '" data-date="' + iso + '">';
+            html += '<div class="month-day-num">' + d.getDate() + "</div>";
+
+            var shown = 0;
+            for (var e = 0; e < state.events.length; e++) {
+              var ev = state.events[e];
+              if (ev.date === iso && isMemberVisible(ev.member)) {
+                if (shown < 3) {
+                  html += '<div class="month-mini-event ' + memberColorClass(ev.member, "badge-") + '">' + escapeHtml(ev.title) + "</div>";
+                  shown++;
+                }
+              }
+            }
+            html += "</td>";
+          }
+          html += "</tr>";
+        }
+        html += "</tbody></table>";
+        container.innerHTML = html;
+      }
+
+      function renderChoresView(container) {
+        var html = '<div class="week-toolbar"><div class="week-label">Family Chores &amp; Points</div>';
+        html += '<div><button class="action-btn primary" id="btnAddChore">+ Add Chore</button>';
+        html += '<button class="action-btn" id="btnResetChores">Reset Checkboxes</button></div></div>';
+
+        html += '<div class="chores-grid">';
+        for (var m = 0; m < MEMBERS.length; m++) {
+          var member = MEMBERS[m];
+          if (!isMemberVisible(member)) continue;
+
+          var pts = 0;
+          var rowsHtml = "";
+          for (var i = 0; i < state.chores.length; i++) {
+            var ch = state.chores[i];
+            if (ch.member !== member) continue;
+            if (ch.done) pts += (ch.points || 0);
+            rowsHtml += '<div class="chore-row' + (ch.done ? " done" : "") + '">';
+            rowsHtml += '<div style="display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;">';
+            rowsHtml += '<button class="chore-check" data-chore-toggle="' + ch.id + '">' + (ch.done ? "✓" : "") + "</button>";
+            rowsHtml += '<span class="chore-title">' + escapeHtml(ch.title) + "</span></div>";
+            rowsHtml += '<div style="display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;">';
+            rowsHtml += '<span class="chore-pts">' + (ch.points || 0) + " pts</span>";
+            rowsHtml += '<button class="mini-del" data-chore-del="' + ch.id + '">×</button></div></div>';
+          }
+
+          html += '<div class="chore-col"><div class="chore-card ' + memberColorClass(member, "border-") + '">';
+          html += '<div class="panel-title"><span>' + member + '</span><span class="badge-alex" style="padding:4px 10px;border-radius:999px;font-size:13px;">' + pts + " pts earned</span></div>";
+          html += rowsHtml || '<div style="color:#64748b;">No chores assigned.</div>';
+          html += "</div></div>";
+        }
+        html += "</div>";
+        container.innerHTML = html;
+      }
+
+      function renderMealsView(container) {
+        var html = '<div class="week-toolbar"><div class="week-label">Weekly Meal Planner</div></div>';
+        html += '<table class="meal-table"><tbody>';
+        for (var i = 0; i < state.meals.length; i++) {
+          var item = state.meals[i];
+          html += '<tr class="meal-row">';
+          html += '<td>' + escapeHtml(item.day) + "</td>";
+          html += '<td><input class="form-input meal-input" data-meal-idx="' + i + '" data-field="meal" value="' + escapeHtml(item.meal) + '"></td>';
+          html += '<td><input class="form-input meal-input" data-meal-idx="' + i + '" data-field="notes" placeholder="Notes..." value="' + escapeHtml(item.notes || "") + '"></td>';
+          html += '<td><button class="action-btn meal-to-notes" data-meal-idx="' + i + '">+ List</button></td>';
+          html += "</tr>";
+        }
+        html += "</tbody></table>";
+        container.innerHTML = html;
+      }
+
+      function renderScreensaverView(container) {
+        var slides = state.slides;
+        var slide = slides[state.slideIndex % slides.length];
+        var html = '<div class="screensaver-box">';
+        html += '<div class="slide-card" style="background-color:' + slide.bg + ';">';
+        html += '<div class="slide-quote">' + escapeHtml(slide.quote) + "</div>";
+        html += '<div class="slide-caption">' + escapeHtml(slide.caption) + "</div>";
+        html += "</div>";
+        html += '<div><button class="action-btn" id="btnPrevSlide">← Prev</button>';
+        html += '<button class="action-btn primary" id="btnNextSlide">Next →</button></div>';
+        html += "</div>";
+        container.innerHTML = html;
+
+        clearInterval(slideTimer);
+        slideTimer = setInterval(function () {
+          if (state.view === "screensaver") {
+            state.slideIndex = (state.slideIndex + 1) % state.slides.length;
+            renderView();
+          }
+        }, 12000);
+      }
+
+      /* Event Modal Helpers */
+      function openEventModal(ev, defaultDate) {
+        var modal = document.getElementById("eventModal");
+        var delBtn = document.getElementById("btnDeleteEvent");
+        if (ev) {
+          document.getElementById("eventModalTitle").textContent = "Edit Event";
+          document.getElementById("eventId").value = ev.id;
+          document.getElementById("eventTitle").value = ev.title;
+          document.getElementById("eventDate").value = ev.date;
+          document.getElementById("eventTime").value = ev.time || "";
+          document.getElementById("eventMember").value = ev.member || "Family";
+          delBtn.style.display = "inline-block";
+        } else {
+          document.getElementById("eventModalTitle").textContent = "Add Event";
+          document.getElementById("eventId").value = "";
+          document.getElementById("eventTitle").value = "";
+          document.getElementById("eventDate").value = defaultDate || toISODate(new Date());
+          document.getElementById("eventTime").value = "All Day";
+          document.getElementById("eventMember").value = "Family";
+          delBtn.style.display = "none";
+        }
+        modal.className = "modal-backdrop open";
+      }
+
+      function closeEventModal() {
+        document.getElementById("eventModal").className = "modal-backdrop";
+      }
+
+      /* .ICS Parser (Lightweight, no external APIs) */
+      function parseICS(text) {
+        var lines = text.replace(/\r\n/g, "\n").split("\n");
+        var events = [];
+        var current = null;
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          if (line.indexOf("BEGIN:VEVENT") === 0) {
+            current = { title: "Imported Event", date: toISODate(new Date()), time: "All Day" };
+          } else if (line.indexOf("END:VEVENT") === 0 && current) {
+            events.push({
+              id: "ics_" + Date.now() + "_" + events.length,
+              title: current.title,
+              date: current.date,
+              time: current.time,
+              member: "Family"
+            });
+            current = null;
+          } else if (current) {
+            if (line.indexOf("SUMMARY:") === 0) {
+              current.title = line.slice(8).trim();
+            } else if (line.indexOf("DTSTART") === 0) {
+              var parts = line.split(":");
+              var raw = (parts[1] || "").trim();
+              if (raw.length >= 8) {
+                current.date = raw.slice(0, 4) + "-" + raw.slice(4, 6) + "-" + raw.slice(6, 8);
+                if (raw.indexOf("T") !== -1 && raw.length >= 13) {
+                  current.time = raw.slice(9, 11) + ":" + raw.slice(11, 13);
+                }
+              }
+            }
+          }
+        }
+        return events;
+      }
+
+      /* Wire Up Interactions */
+      document.querySelector(".nav-tabs").addEventListener("click", function (e) {
+        var btn = e.target;
+        if (!btn.hasAttribute("data-view")) return;
+        state.view = btn.getAttribute("data-view");
+        saveState();
+        renderView();
+      });
+
+      document.getElementById("filterPills").addEventListener("click", function (e) {
+        var pill = e.target;
+        if (!pill.hasAttribute("data-member")) return;
+        var m = pill.getAttribute("data-member");
+        if (m === "all") {
+          var allOn = isMemberVisible("Family") && isMemberVisible("Alex") && isMemberVisible("Sam") && isMemberVisible("Maya");
+          for (var i = 0; i < MEMBERS.length; i++) state.activeMembers[MEMBERS[i]] = !allOn;
+        } else {
+          state.activeMembers[m] = !isMemberVisible(m);
+        }
+        saveState();
+        renderView();
+      });
+
+      document.getElementById("btnAddEvent").addEventListener("click", function () {
+        openEventModal(null, toISODate(new Date()));
+      });
+
+      document.getElementById("btnCancelEvent").addEventListener("click", closeEventModal);
+
+      document.getElementById("eventForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = document.getElementById("eventId").value;
+        var title = document.getElementById("eventTitle").value.trim();
+        var date = document.getElementById("eventDate").value;
+        var time = document.getElementById("eventTime").value.trim() || "All Day";
+        var member = document.getElementById("eventMember").value;
+        if (!title || !date) return;
+
+        if (id) {
+          for (var i = 0; i < state.events.length; i++) {
+            if (state.events[i].id === id) {
+              state.events[i] = { id: id, title: title, date: date, time: time, member: member };
+            }
+          }
+        } else {
+          state.events.push({ id: "ev_" + Date.now(), title: title, date: date, time: time, member: member });
+        }
+        saveState();
+        closeEventModal();
+        renderView();
+        showToast("Event saved");
+      });
+
+      document.getElementById("btnDeleteEvent").addEventListener("click", function () {
+        var id = document.getElementById("eventId").value;
+        state.events = state.events.filter(function (ev) { return ev.id !== id; });
+        saveState();
+        closeEventModal();
+        renderView();
+        showToast("Event deleted");
+      });
+
+      document.getElementById("viewContainer").addEventListener("click", function (e) {
+        var target = e.target;
+
+        // Week / Month nav
+        if (target.id === "btnPrevWeek") { state.weekOffset--; renderView(); return; }
+        if (target.id === "btnNextWeek") { state.weekOffset++; renderView(); return; }
+        if (target.id === "btnTodayWeek") { state.weekOffset = 0; renderView(); return; }
+        if (target.id === "btnPrevMonth") { state.monthOffset--; renderView(); return; }
+        if (target.id === "btnNextMonth") { state.monthOffset++; renderView(); return; }
+        if (target.id === "btnTodayMonth") { state.monthOffset = 0; renderView(); return; }
+
+        // Slides
+        if (target.id === "btnPrevSlide") {
+          state.slideIndex = (state.slideIndex - 1 + state.slides.length) % state.slides.length;
+          renderView();
+          return;
+        }
+        if (target.id === "btnNextSlide") {
+          state.slideIndex = (state.slideIndex + 1) % state.slides.length;
+          renderView();
+          return;
+        }
+
+        // Chores
+        if (target.id === "btnAddChore") {
+          var title = prompt("Chore name:");
+          if (title && title.trim()) {
+            state.chores.push({ id: "ch_" + Date.now(), title: title.trim(), member: "Family", points: 10, done: false });
+            saveState();
+            renderView();
+          }
+          return;
+        }
+        if (target.id === "btnResetChores") {
+          for (var i = 0; i < state.chores.length; i++) state.chores[i].done = false;
+          saveState();
+          renderView();
+          showToast("Chores reset");
+          return;
+        }
+        var choreId = target.getAttribute("data-chore-toggle");
+        if (choreId) {
+          for (var j = 0; j < state.chores.length; j++) {
+            if (state.chores[j].id === choreId) state.chores[j].done = !state.chores[j].done;
+          }
+          saveState();
+          renderView();
+          return;
+        }
+        var delChoreId = target.getAttribute("data-chore-del");
+        if (delChoreId) {
+          state.chores = state.chores.filter(function (c) { return c.id !== delChoreId; });
+          saveState();
+          renderView();
+          return;
+        }
+
+        // Meals to shopping list
+        var mealIdx = target.getAttribute("data-meal-idx");
+        if (target.className.indexOf("meal-to-notes") !== -1 && mealIdx !== null) {
+          var meal = state.meals[parseInt(mealIdx, 10)];
+          if (meal && meal.meal) {
+            state.notes.unshift({ id: "n_" + Date.now(), text: "Meal: " + meal.meal, done: false });
+            saveState();
+            renderNotes();
+            showToast("Added to shopping list");
+          }
+          return;
+        }
+
+        // Event card click
+        var card = target;
+        while (card && card !== document.getElementById("viewContainer")) {
+          if (card.hasAttribute && card.hasAttribute("data-event-id")) {
+            var evId = card.getAttribute("data-event-id");
+            for (var k = 0; k < state.events.length; k++) {
+              if (state.events[k].id === evId) {
+                openEventModal(state.events[k]);
+                return;
+              }
+            }
+          }
+          card = card.parentNode;
+        }
+
+        // Day cell click (add event on that date)
+        var cell = target;
+        while (cell && cell !== document.getElementById("viewContainer")) {
+          if (cell.hasAttribute && cell.hasAttribute("data-date")) {
+            openEventModal(null, cell.getAttribute("data-date"));
+            return;
+          }
+          cell = cell.parentNode;
+        }
+      });
+
+      document.getElementById("viewContainer").addEventListener("change", function (e) {
+        var el = e.target;
+        if (el.className.indexOf("meal-input") !== -1) {
+          var idx = parseInt(el.getAttribute("data-meal-idx"), 10);
+          var field = el.getAttribute("data-field");
+          if (state.meals[idx]) {
+            state.meals[idx][field] = el.value;
+            saveState();
+          }
+        }
+      });
+
+      /* Notes panel */
+      function addNote() {
+        var input = document.getElementById("newNoteInput");
+        var txt = input.value.trim();
+        if (!txt) return;
+        state.notes.unshift({ id: "n_" + Date.now(), text: txt, done: false });
+        input.value = "";
+        saveState();
+        renderNotes();
+      }
+
+      document.getElementById("btnAddNote").addEventListener("click", addNote);
+      document.getElementById("newNoteInput").addEventListener("keydown", function (e) {
+        if (e.keyCode === 13) addNote();
+      });
+
+      document.getElementById("notesList").addEventListener("click", function (e) {
+        var target = e.target;
+        var delId = target.getAttribute("data-del-note");
+        if (delId) {
+          state.notes = state.notes.filter(function (n) { return n.id !== delId; });
+          saveState();
+          renderNotes();
+          return;
+        }
+        var row = target;
+        while (row && row !== document.getElementById("notesList")) {
+          if (row.hasAttribute && row.hasAttribute("data-note-id")) {
+            var nid = row.getAttribute("data-note-id");
+            for (var i = 0; i < state.notes.length; i++) {
+              if (state.notes[i].id === nid) state.notes[i].done = !state.notes[i].done;
+            }
+            saveState();
+            renderNotes();
+            return;
+          }
+          row = row.parentNode;
+        }
+      });
+
+      document.getElementById("btnClearDoneNotes").addEventListener("click", function () {
+        state.notes = state.notes.filter(function (n) { return !n.done; });
+        saveState();
+        renderNotes();
+      });
+
+      document.getElementById("btnToggleNotes").addEventListener("click", function () {
+        var panel = document.getElementById("sidePanel");
+        panel.className = panel.className.indexOf("collapsed") === -1 ? "side-panel collapsed" : "side-panel";
+      });
+
+      /* Night Mode */
+      document.getElementById("btnNightMode").addEventListener("click", function () {
+        document.getElementById("nightOverlay").className = "night-overlay active";
+      });
+      document.getElementById("nightOverlay").addEventListener("click", function () {
+        this.className = "night-overlay";
+      });
+
+      /* Weather Modal */
+      document.getElementById("weatherWidget").addEventListener("click", function () {
+        document.getElementById("weatherIconInput").value = state.weather.icon;
+        document.getElementById("weatherTempInput").value = state.weather.temp;
+        document.getElementById("weatherDescInput").value = state.weather.desc;
+        document.getElementById("weatherModal").className = "modal-backdrop open";
+      });
+      document.getElementById("btnCloseWeather").addEventListener("click", function () {
+        document.getElementById("weatherModal").className = "modal-backdrop";
+      });
+      document.getElementById("btnSaveWeather").addEventListener("click", function () {
+        state.weather.icon = document.getElementById("weatherIconInput").value.trim() || "☀️";
+        state.weather.temp = document.getElementById("weatherTempInput").value.trim() || "20°C";
+        state.weather.desc = document.getElementById("weatherDescInput").value.trim() || "Clear";
+        saveState();
+        renderWeather();
+        document.getElementById("weatherModal").className = "modal-backdrop";
+        showToast("Weather updated");
+      });
+
+      /* Data / ICS Modal */
+      document.getElementById("btnDataModal").addEventListener("click", function () {
+        document.getElementById("jsonTextarea").value = JSON.stringify(state, null, 2);
+        document.getElementById("dataModal").className = "modal-backdrop open";
+      });
+      document.getElementById("btnCloseData").addEventListener("click", function () {
+        document.getElementById("dataModal").className = "modal-backdrop";
+      });
+      document.getElementById("btnExportJson").addEventListener("click", function () {
+        try {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "hearthwall-backup.json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Backup downloaded");
+        } catch (err) {
+          showToast("Copy JSON from box below");
+        }
+      });
+      document.getElementById("btnApplyJsonText").addEventListener("click", function () {
+        try {
+          var parsed = JSON.parse(document.getElementById("jsonTextarea").value);
+          state = parsed;
+          saveState();
+          renderView();
+          document.getElementById("dataModal").className = "modal-backdrop";
+          showToast("JSON loaded");
+        } catch (err) {
+          showToast("Invalid JSON");
+        }
+      });
+      document.getElementById("jsonFileInput").addEventListener("change", function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            state = JSON.parse(reader.result);
+            saveState();
+            renderView();
+            document.getElementById("dataModal").className = "modal-backdrop";
+            showToast("JSON imported");
+          } catch (err) {
+            showToast("Could not parse JSON");
+          }
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById("icsFileInput").addEventListener("change", function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var imported = parseICS(reader.result);
+          state.events = state.events.concat(imported);
+          saveState();
+          renderView();
+          document.getElementById("dataModal").className = "modal-backdrop";
+          showToast("Imported " + imported.length + " .ics events");
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById("btnResetDemo").addEventListener("click", function () {
+        state = createDefaultState();
+        saveState();
+        renderView();
+        document.getElementById("dataModal").className = "modal-backdrop";
+        showToast("Demo data restored");
+      });
+
+      /* Kiosk Modal */
+      document.getElementById("btnKioskModal").addEventListener("click", function () {
+        document.getElementById("kioskModal").className = "modal-backdrop open";
+      });
+      document.getElementById("btnCloseKiosk").addEventListener("click", function () {
+        document.getElementById("kioskModal").className = "modal-backdrop";
+      });
+
+      /* Init */
+      updateClock();
+      setInterval(updateClock, 15000);
+      renderView();
+    })();
+  </script>
+</body>
+</html>
